@@ -1,39 +1,88 @@
-async function lancerAnalyse() {
-  const input = document.getElementById("restoInput").value.trim();
-  const resultsDiv = document.getElementById("results");
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analyse Restaurant</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #121212; color: #fff; }
+    h1 { font-size: 1.5rem; text-align: center; margin-bottom: 20px; }
+    .form { display: flex; gap: 10px; margin-bottom: 20px; }
+    input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #222; color: #fff; font-size: 1rem; }
+    button { padding: 12px 20px; border-radius: 8px; border: none; background: #2563eb; color: #fff; font-weight: bold; cursor: pointer; }
+    button:disabled { background: #555; cursor: not-allowed; }
+    #results { background: #1e1e1e; padding: 15px; border-radius: 8px; border: 1px solid #333; white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
 
-  if (!input) {
-    resultsDiv.innerText = "Veuillez entrer le nom d'un restaurant.";
-    return;
-  }
+  <h1>Analyse de Restaurant</h1>
 
-  resultsDiv.innerText = "Recherche des avis en temps réel et analyse en cours...";
+  <div class="form">
+    <input type="text" id="restoInput" placeholder="Nom du restaurant et ville (ex: Le Train Bleu Paris)...">
+    <button id="btnChercher" onclick="lancerAnalyse()">Chercher</button>
+  </div>
 
-  // METS TA CLÉ API GEMINI CI-DESSOUS
-  const API_KEY = "AQ.Ab8RN6KxzD-45DuPd7qQfkvYlQtAnk-Yo-UcVbi0p2PRh-MoMA";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+  <div id="results">Entre le nom d'un restaurant pour obtenir une synthèse des avis.</div>
 
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{ text: `Recherche les avis récents sur le restaurant "${input}". Fais-moi une synthèse claire avec : 1. Note globale estimée, 2. Points forts principaux, 3. Points faibles ou critiques récurrentes.` }]
-        }],
-        tools: [{ google_search: {} }]
-      })
-    });
+  <script>
+    async function lancerAnalyse() {
+      const input = document.getElementById("restoInput").value.trim();
+      const resultsDiv = document.getElementById("results");
+      const btn = document.getElementById("btnChercher");
 
-    const data = await response.json();
-    
-    if (data.candidates && data.candidates[0].content.parts[0].text) {
-      resultsDiv.innerText = data.candidates[0].content.parts[0].text;
-    } else {
-      resultsDiv.innerText = "Aucun résultat trouvé ou erreur lors de la recherche.";
+      if (!input) {
+        resultsDiv.innerText = "Veuillez entrer le nom d'un restaurant et sa ville.";
+        return;
+      }
+
+      // 1. Mise à jour de l'interface pendant le chargement
+      resultsDiv.innerText = "Analyse en cours par l'IA...";
+      btn.disabled = true;
+
+      // 2. TA CLÉ API GEMINI (Remplace le texte ci-dessous)
+      const API_KEY = "AQ.Ab8RN6KxzD-45DuPd7qQfkvYlQtAnk-Yo-UcVbi0p2PRh-MoMA";
+      
+      // Utilisation du modèle gemini-2.5-flash stable
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
+
+      const promptText = `Agis comme un expert de la gastronomie et de l'analyse d'avis clients. 
+Analyse le restaurant suivant : "${input}".
+Rédige une synthèse basée sur la réputation globale connue de cet établissement avec la structure suivante :
+⭐ NOTE GLOBALE ESTIMÉE : (sur 5)
+👍 POINTS FORTS : (5 points clés avec tirets)
+👎 POINTS FAIBLES OU CRITIQUES : (3 à 4 points clés avec tirets)
+💡 VERDICT : (Deux longue  phrase de conclusion)`;
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{ text: promptText }]
+            }]
+          })
+        });
+
+        const data = await response.json();
+        
+        // 3. Traitement des réponses et affichage des erreurs précises
+        if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
+          resultsDiv.innerText = data.candidates[0].content.parts[0].text;
+        } else if (data.error) {
+          resultsDiv.innerText = "⚠️ Erreur API : " + data.error.message;
+        } else {
+          resultsDiv.innerText = "Aucun résultat n'a pu être généré. Vérifie la clé API.";
+        }
+      } catch (erreur) {
+        console.error("Erreur réseau :", erreur);
+        resultsDiv.innerText = "Erreur de connexion : " + erreur.message;
+      } finally {
+        btn.disabled = false;
+      }
     }
-  } catch (erreur) {
-    console.error("Erreur :", erreur);
-    resultsDiv.innerText = "Une erreur s'est produite lors de la connexion à l'API.";
-  }
-}
+  </script>
+
+</body>
+</html>
