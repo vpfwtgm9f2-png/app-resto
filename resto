@@ -1,0 +1,39 @@
+async function lancerAnalyse() {
+  const input = document.getElementById("restoInput").value.trim();
+  const resultsDiv = document.getElementById("results");
+
+  if (!input) {
+    resultsDiv.innerText = "Veuillez entrer le nom d'un restaurant.";
+    return;
+  }
+
+  resultsDiv.innerText = "Recherche des avis en temps réel et analyse en cours...";
+
+  // METS TA CLÉ API GEMINI CI-DESSOUS
+  const API_KEY = "AQ.Ab8RN6KxzD-45DuPd7qQfkvYlQtAnk-Yo-UcVbi0p2PRh-MoMA";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{ text: `Recherche les avis récents sur le restaurant "${input}". Fais-moi une synthèse claire avec : 1. Note globale estimée, 2. Points forts principaux, 3. Points faibles ou critiques récurrentes.` }]
+        }],
+        tools: [{ google_search: {} }]
+      })
+    });
+
+    const data = await response.json();
+    
+    if (data.candidates && data.candidates[0].content.parts[0].text) {
+      resultsDiv.innerText = data.candidates[0].content.parts[0].text;
+    } else {
+      resultsDiv.innerText = "Aucun résultat trouvé ou erreur lors de la recherche.";
+    }
+  } catch (erreur) {
+    console.error("Erreur :", erreur);
+    resultsDiv.innerText = "Une erreur s'est produite lors de la connexion à l'API.";
+  }
+}
